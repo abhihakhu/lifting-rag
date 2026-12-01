@@ -7,12 +7,8 @@ from dataclasses import dataclass, field
 import anthropic
 from pydantic import BaseModel, Field
 
-from . import config, prompts
+from . import config, prompts, search
 from .index import get_collection
-
-# Small retrieval bonus by study design (rank from corpus.classify_design). GUESS: enough
-# to break near-ties in favour of meta-analyses and RCTs without burying relevant trials.
-DESIGN_BONUS = {1: 0.06, 2: 0.05, 3: 0.04, 4: 0.02}
 
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
@@ -44,24 +40,18 @@ class Answer:
 
 
 # --- Retrieval ---------------------------------------------------------------
-def retrieve(queries: list[str], top_k: int = config.TOP_K, collection=None) -> list[Hit]:
+def retrieve(queries: list[str], top_k: int = config.TOP_K, collection=None, reranker="default") -> list[Hit]:
+    """Hybrid keyword + vector search, reranked and weighted by study design
+    (see search.py), capped at MAX_CHUNKS_PER_PAPER chunks per paper."""
     col = collection or get_collection()
-    best: dict[str, Hit] = {}
-    res = col.query(query_texts=queries, n_results=config.CANDIDATES,
-                    include=["documents", "metadatas", "distances"])
-    for ids, docs, metas, dists in zip(res["ids"], res["documents"], res["metadatas"], res["distances"]):
-        for i, d, m, dist in zip(ids, docs, metas, dists):
-            score = (1 - dist) + DESIGN_BONUS.get(m.get("design_rank", 9), 0)
-            if i not in best or score > best[i].score:
-                best[i] = Hit(i, d, m, score)
     per_paper: dict[str, int] = {}
     out = []
-    for h in sorted(best.values(), key=lambda h: h.score, reverse=True):
-        p = h.meta["pmcid"]
+    for s in search.hybrid_search(queries, col, reranker=reranker):
+        p = s.meta["pmcid"]
         if per_paper.get(p, 0) >= config.MAX_CHUNKS_PER_PAPER:
             continue
         per_paper[p] = per_paper.get(p, 0) + 1
-        out.append(h)
+        out.append(Hit(s.id, s.text, s.meta, s.score))
         if len(out) >= top_k:
             break
     return out
@@ -93,7 +83,8 @@ def document_blocks(sources: list[Source]) -> list[dict]:
             "type": "document",
             "source": {"type": "text", "media_type": "text/plain", "data": "\n\n---\n\n".join(s.passages)},
             "title": f"[{s.n}] {short_cite(m)}: {m.get('title', '')}",
-            "context": (f"Study design (auto-classified from title/abstract, may be wrong): {m.get('design')}. "
+            "context": (f"Study design: {m.get('design')} "
+                        f"(source: {m.get('design_basis') or 'keyword guess'}; keyword guesses may be wrong). "
                         f"Journal: {m.get('journal')}. Year: {m.get('year')}. "
                         "These are excerpts, not the full paper."),
             "citations": {"enabled": True},

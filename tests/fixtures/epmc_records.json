@@ -1,0 +1,42 @@
+[
+  {
+    "pmcid": "PMC9000001",
+    "title": "Resistance training volume and muscle hypertrophy: a systematic review with meta-analysis",
+    "authorString": "Doe A, Roe B, Poe C",
+    "pubYear": "2022",
+    "journalInfo": {"journal": {"title": "Sports Medicine"}},
+    "doi": "10.1000/ma.1",
+    "abstractText": "<h4>Background</h4>We pooled randomized trials comparing weekly set volumes.",
+    "pubTypeList": {"pubType": ["Systematic Review", "Review", "Journal Article"]}
+  },
+  {
+    "pmcid": "PMC9000002",
+    "title": "Proximity to failure and quadriceps growth in trained men",
+    "authorString": "Kim D, Park E",
+    "pubYear": "2024",
+    "journalInfo": {"journal": {"title": "J Strength Cond Res"}},
+    "doi": "10.1000/rct.2",
+    "abstractText": "Previous meta-analyses suggest failure is not required. Participants trained at 0 or 3 RIR.",
+    "pubTypeList": {"pubType": ["Randomized Controlled Trial", "Journal Article"]}
+  },
+  {
+    "pmcid": "PMC9000003",
+    "title": "Hypertrophy training for the recreational lifter",
+    "authorString": "Ng F",
+    "pubYear": "2020",
+    "journalInfo": {"journal": {"title": "Strength Cond J"}},
+    "doi": "",
+    "abstractText": "This narrative piece summarises randomized trials and meta-analyses on volume.",
+    "pubTypeList": {"pubType": ["Review", "Journal Article"]}
+  },
+  {
+    "pmcid": "PMC9000004",
+    "title": "Low-load versus high-load training in untrained women",
+    "authorString": "Silva G, Costa H",
+    "pubYear": "2025",
+    "journalInfo": {"journal": {"title": "Front Physiol"}},
+    "doi": "",
+    "abstractText": "Twenty women were randomly assigned to low-load or high-load training for 10 weeks.",
+    "pubTypeList": {"pubType": ["research-article"]}
+  }
+]
