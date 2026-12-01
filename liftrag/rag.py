@@ -41,6 +41,8 @@ class Answer:
     extracted: dict | None = None      # program critic: parsed program summary
     model: str = ""
     usage: dict = field(default_factory=dict)
+    # Answer text split into spans, each with the passages it cites (used by the eval harness).
+    spans: list[dict] = field(default_factory=list)
 
 
 # --- Retrieval ---------------------------------------------------------------
@@ -149,6 +151,21 @@ def render_with_citations(msg, sources: list[Source]) -> str:
     return "".join(out).strip()
 
 
+def cited_spans(msg, sources: list[Source]) -> list[dict]:
+    """Each text block of the answer with the source numbers and quoted passages it cites."""
+    spans = []
+    for block in msg.content:
+        if block.type != "text":
+            continue
+        cites = []
+        for c in getattr(block, "citations", None) or []:
+            idx = getattr(c, "document_index", None)
+            if idx is not None and idx < len(sources):
+                cites.append({"n": sources[idx].n, "quote": getattr(c, "cited_text", "") or ""})
+        spans.append({"text": block.text, "cites": cites})
+    return spans
+
+
 def parse_strength(text: str) -> str | None:
     m = re.search(r"Evidence strength:?\**\s*:?\s*\**\s*(Strong|Moderate|Limited|Insufficient)", text, re.I)
     return m.group(1).capitalize() if m else None
@@ -168,7 +185,8 @@ def answer_question(question: str, collection=None) -> Answer:
     content = document_blocks(sources) + [{"type": "text", "text": prompts.question_prompt(question)}]
     msg = _generate(prompts.EVIDENCE_SYSTEM, content)
     md = render_with_citations(msg, sources)
-    return Answer(md, sources, parse_strength(md), model=msg.model, usage=_usage(msg))
+    return Answer(md, sources, parse_strength(md), model=msg.model, usage=_usage(msg),
+                  spans=cited_spans(msg, sources))
 
 
 # --- Mode 2: program critic --------------------------------------------------

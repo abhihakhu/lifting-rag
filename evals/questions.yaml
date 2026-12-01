@@ -1,0 +1,559 @@
+# Answer quality eval set for the evidence answerer.
+#
+# EVERY ITEM IS A DRAFT written by Claude from memory of the literature. Abhi should review
+# each one: fix the expected conclusion, key points and rating, then set `status: reviewed`.
+# The report flags any run that still includes drafts.
+#
+# Fields
+#   id                 stable slug, used in reports and --ids
+#   topic              grouping for the report
+#   question           asked exactly as written
+#   expected_conclusion  the bottom line a well-informed reviewer would give
+#   key_points         specific points a good answer should make (judge checks coverage)
+#   must_not_claim     statements that would make the answer wrong or misleading
+#   expected_strength  acceptable ratings (Strong / Moderate / Limited / Insufficient).
+#                      These assume the key studies are in the index; if retrieval misses
+#                      them, a lower rating can be the honest answer (see retrieval recall).
+#   key_studies        hints for retrieval recall: first author surname + year
+#   review_note        what Claude was least sure about, for the reviewer
+#   status             draft | reviewed
+
+questions:
+
+# --- Proximity to failure -------------------------------------------------------------
+- id: failure-hypertrophy
+  topic: proximity to failure
+  question: Is training to failure necessary for muscle growth?
+  expected_conclusion: >
+    No. When volume is equated, sets taken to momentary failure and sets stopped short give
+    similar hypertrophy. Meta-regressions suggest growth tends to increase as sets end closer to
+    failure, so sets should still be hard (roughly 0-3 reps in reserve), but reaching failure itself
+    is not required.
+  key_points:
+    - Failure vs non-failure produces similar hypertrophy when volume is equated
+    - Hypertrophy appears to increase as proximity to failure increases (fewer reps in reserve)
+    - Non-failure sets still need to be reasonably close to failure
+    - Failure training brings more fatigue and longer recovery
+  must_not_claim:
+    - Training to failure is required for hypertrophy
+    - Training to failure reduces hypertrophy
+    - Effort or proximity to failure does not matter at all
+  expected_strength: [Moderate]
+  key_studies:
+    - {author: Grgic, year: 2022}
+    - {author: Refalo, year: 2023}
+    - {author: Robinson, year: 2024}
+    - {author: Vieira, year: 2021}
+  review_note: Rated Moderate because most trials are short and many use untrained subjects; could argue Strong.
+  status: draft
+
+- id: failure-strength
+  topic: proximity to failure
+  question: Does training to failure build more strength than stopping a few reps short?
+  expected_conclusion: >
+    No. Maximal strength gains are similar with failure and non-failure training, and strength
+    seems largely insensitive to proximity to failure across a wide range of reps in reserve.
+  key_points:
+    - 1RM gains are similar between failure and non-failure training
+    - Strength gains show little relationship with proximity to failure, unlike hypertrophy
+  must_not_claim:
+    - Training to failure is needed to maximise strength
+  expected_strength: [Moderate]
+  key_studies:
+    - {author: Grgic, year: 2022}
+    - {author: Robinson, year: 2024}
+    - {author: Davies, year: 2016}
+  status: draft
+
+# --- Volume -----------------------------------------------------------------------------
+- id: volume-hypertrophy
+  topic: volume
+  question: Do more sets per week build more muscle?
+  expected_conclusion: >
+    Yes, up to a point. There is a graded dose-response between weekly sets per muscle and
+    hypertrophy, with roughly 10 or more weekly sets beating lower volumes, and diminishing
+    returns as volume rises. The upper limit is uncertain and likely individual.
+  key_points:
+    - Higher weekly set volume produces greater hypertrophy (dose-response)
+    - About 10+ sets per muscle per week outperformed fewer than 5 in meta-analysis
+    - Returns diminish at higher volumes
+    - The point of no further benefit is unclear and individual
+  must_not_claim:
+    - Volume does not affect hypertrophy
+    - More volume always gives proportionally more growth with no limit
+  expected_strength: [Strong, Moderate]
+  key_studies:
+    - {author: Schoenfeld, year: 2017}
+    - {author: Pelland, year: 2024}
+    - {author: Baz-Valle, year: 2022}
+  review_note: Pelland 2024 started as a SportRxiv preprint; check whether a published version exists in Europe PMC.
+  status: draft
+
+- id: volume-strength
+  topic: volume
+  question: How much does adding more sets improve strength?
+  expected_conclusion: >
+    Multiple sets give somewhat more strength than single sets, but strength gains plateau at
+    much lower volumes than hypertrophy. Low weekly volumes already capture most of the strength
+    benefit, and load and specificity matter more.
+  key_points:
+    - Multiple sets produce greater strength gains than single sets
+    - Diminishing returns for strength appear at lower volumes than for hypertrophy
+    - Low-volume training still produces meaningful strength gains
+  must_not_claim:
+    - Strength keeps rising in proportion to volume
+    - Volume has no effect on strength
+  expected_strength: [Moderate]
+  key_studies:
+    - {author: Ralston, year: 2017}
+    - {author: Pelland, year: 2024}
+    - {author: Krieger, year: 2009}
+  status: draft
+
+- id: single-vs-multiple-sets
+  topic: volume
+  question: Is one set per exercise enough, or do multiple sets build more muscle?
+  expected_conclusion: >
+    Multiple sets per exercise produce more hypertrophy than single sets, though single-set
+    training still works and is a reasonable minimum for people short on time.
+  key_points:
+    - Multiple sets give greater hypertrophy than single sets
+    - Single-set training still produces meaningful growth
+  must_not_claim:
+    - Single sets are as good as multiple sets for hypertrophy
+  expected_strength: [Strong, Moderate]
+  key_studies:
+    - {author: Krieger, year: 2010}
+    - {author: Schoenfeld, year: 2017}
+  status: draft
+
+# --- Frequency --------------------------------------------------------------------------
+- id: frequency-hypertrophy
+  topic: frequency
+  question: Is it better to train each muscle twice a week instead of once if total sets are the same?
+  expected_conclusion: >
+    With weekly volume equated, frequency makes little or no difference to hypertrophy. Earlier
+    findings favouring twice a week largely reflected higher volume. Frequency is mainly a tool
+    for distributing volume and managing per-session fatigue.
+  key_points:
+    - Volume-equated studies show no meaningful hypertrophy difference between frequencies
+    - Higher frequency mainly helps by allowing more total volume
+    - Splitting volume across sessions can make high volumes more manageable
+  must_not_claim:
+    - Training a muscle twice a week is clearly superior when volume is equal
+    - Once a week cannot build muscle
+  expected_strength: [Moderate, Strong]
+  key_studies:
+    - {author: Schoenfeld, year: 2019}
+    - {author: Schoenfeld, year: 2016}
+    - {author: Pelland, year: 2024}
+  status: draft
+
+- id: frequency-strength
+  topic: frequency
+  question: Does training a lift more often per week increase strength gains?
+  expected_conclusion: >
+    Higher frequency is associated with greater strength gains, but much of this is explained by
+    higher total volume. When volume is equated the effect is small, with a possible benefit for
+    practising multi-joint lifts more often.
+  key_points:
+    - Unequated comparisons favour higher frequency for strength
+    - The effect shrinks or disappears when volume is equated
+    - Skill practice may give a small benefit for multi-joint lifts
+  must_not_claim:
+    - Frequency has a large independent effect on strength regardless of volume
+  expected_strength: [Moderate, Limited]
+  key_studies:
+    - {author: Grgic, year: 2018}
+    - {author: Pelland, year: 2024}
+  status: draft
+
+# --- Load / rep range -------------------------------------------------------------------
+- id: load-hypertrophy
+  topic: load
+  question: Do light weights build as much muscle as heavy weights?
+  expected_conclusion: >
+    Yes, when sets are taken close to failure. Loads from about 30% of 1RM up to heavy loads
+    produce similar hypertrophy, though very light loads are more uncomfortable and need many reps.
+  key_points:
+    - Low-load and high-load training give similar hypertrophy when taken to or near failure
+    - This holds for loads down to roughly 30% 1RM
+    - Low loads require going close to failure to work
+  must_not_claim:
+    - Only heavy loads (e.g. 6-12 RM) build muscle
+    - Light loads build muscle even when stopped far from failure
+  expected_strength: [Strong, Moderate]
+  key_studies:
+    - {author: Schoenfeld, year: 2017}
+    - {author: Lopez, year: 2021}
+    - {author: Morton, year: 2016}
+  status: draft
+
+- id: load-strength
+  topic: load
+  question: Is lifting heavy necessary to get stronger?
+  expected_conclusion: >
+    Heavy loads produce greater gains in 1RM strength than light loads, largely because of
+    specificity to the test. Light-load training still increases strength, but less on
+    maximal tests.
+  key_points:
+    - High-load training produces greater 1RM gains than low-load training
+    - The advantage reflects specificity to testing with heavy loads
+    - Low-load training still improves strength, especially on non-1RM measures like isometric tests
+  must_not_claim:
+    - Light and heavy loads give the same 1RM gains
+  expected_strength: [Strong, Moderate]
+  key_studies:
+    - {author: Schoenfeld, year: 2017}
+    - {author: Lopez, year: 2021}
+    - {author: Csapo, year: 2016}
+  status: draft
+
+# --- Rest, ROM, tempo -------------------------------------------------------------------
+- id: rest-intervals
+  topic: rest
+  question: How long should I rest between sets for muscle growth?
+  expected_conclusion: >
+    Longer rest of about 2-3 minutes tends to give equal or better hypertrophy and strength than
+    very short rest (about 1 minute or less), likely because it preserves volume load. Beyond
+    roughly 90 seconds the differences look small.
+  key_points:
+    - Very short rest (about 60 s or less) can reduce hypertrophy, likely by reducing volume load
+    - Longer rest (2-3 min) supports equal or better gains in trained lifters
+    - Beyond about 90 s the extra benefit appears small
+  must_not_claim:
+    - Short rest periods are better for hypertrophy because of more metabolic stress
+  expected_strength: [Moderate, Limited]
+  key_studies:
+    - {author: Schoenfeld, year: 2016}
+    - {author: Singer, year: 2024}
+    - {author: Grgic, year: 2017}
+  status: draft
+
+- id: rom-full-vs-partial
+  topic: range of motion
+  question: Is full range of motion better than partial reps for building muscle?
+  expected_conclusion: >
+    Full range of motion generally gives equal or better hypertrophy than partial reps in the
+    shortened position. Partials performed at long muscle lengths appear to be as good as or
+    possibly better than full range, so muscle length matters more than range per se.
+  key_points:
+    - Full ROM generally gives equal or greater hypertrophy than partial ROM
+    - Partials at short muscle lengths are inferior
+    - Partials at long muscle lengths may match or exceed full ROM
+  must_not_claim:
+    - Partial reps are always inferior to full reps
+    - Range of motion does not matter
+  expected_strength: [Moderate, Limited]
+  key_studies:
+    - {author: Pallarés, year: 2021}
+    - {author: Wolf, year: 2023}
+    - {author: Schoenfeld, year: 2020}
+  status: draft
+
+- id: lengthened-partials
+  topic: range of motion
+  question: Do lengthened partials build more muscle than full range of motion?
+  expected_conclusion: >
+    Possibly, but the evidence is early. A few trials (for example on leg extensions, calves and
+    elbow flexors) found similar or greater growth with long-length partials, often in untrained
+    people and for specific muscles, so it is promising rather than established.
+  key_points:
+    - A small number of trials show similar or greater hypertrophy with long-length partials
+    - Results vary by muscle and many studies use untrained participants
+    - Training at long muscle lengths appears to be the important factor
+  must_not_claim:
+    - Lengthened partials are proven superior to full ROM
+  expected_strength: [Limited]
+  key_studies:
+    - {author: Pedrosa, year: 2022}
+    - {author: Kassiano, year: 2023}
+    - {author: Wolf, year: 2023}
+  status: draft
+
+- id: rep-tempo
+  topic: tempo
+  question: Does lifting slowly build more muscle?
+  expected_conclusion: >
+    No. Repetition durations from about 0.5 to 8 seconds produce similar hypertrophy. Very slow
+    reps (over about 10 seconds) appear inferior, likely because load and volume drop.
+  key_points:
+    - Rep durations between about 0.5 and 8 s give similar hypertrophy
+    - Very slow (super-slow) training is likely inferior
+  must_not_claim:
+    - Slow eccentrics or long time under tension are needed for growth
+  expected_strength: [Moderate, Limited]
+  key_studies:
+    - {author: Schoenfeld, year: 2015}
+    - {author: Wilk, year: 2021}
+  status: draft
+
+# --- Programming ------------------------------------------------------------------------
+- id: periodization
+  topic: programming
+  question: Does periodized training work better than doing the same thing every week?
+  expected_conclusion: >
+    Periodized programs give modestly greater strength gains than non-periodized ones when
+    volume is equated, but there is little difference for hypertrophy. Linear and undulating
+    models perform about the same.
+  key_points:
+    - Periodization gives a modest strength advantage over non-periodized training
+    - Little or no hypertrophy difference when volume is equated
+    - Linear and undulating periodization produce similar results
+  must_not_claim:
+    - Periodization substantially increases hypertrophy
+    - One periodization model is clearly superior
+  expected_strength: [Moderate]
+  key_studies:
+    - {author: Moesgaard, year: 2022}
+    - {author: Williams, year: 2017}
+    - {author: Grgic, year: 2017}
+  review_note: Grgic 2017 here is the linear vs undulating hypertrophy meta-analysis; check the year.
+  status: draft
+
+- id: autoregulation
+  topic: programming
+  question: Is RPE or RIR-based training better than percentage-based training?
+  expected_conclusion: >
+    Autoregulated training (RPE/RIR or velocity based) gives similar or slightly better strength
+    gains than fixed percentage programs, with similar hypertrophy. Studies are few and short.
+  key_points:
+    - Autoregulated and fixed-load programs give similar or slightly favourable strength gains
+    - Hypertrophy is similar
+    - The evidence base is small and short-term
+  must_not_claim:
+    - Autoregulation is clearly superior
+  expected_strength: [Limited]
+  key_studies:
+    - {author: Larsen, year: 2021}
+    - {author: Helms, year: 2018}
+  status: draft
+
+- id: deload
+  topic: programming
+  question: Do I need deload weeks to keep making gains?
+  expected_conclusion: >
+    The evidence is thin. One trial in trained lifters found a one-week training break mid-program
+    did not improve hypertrophy and slightly reduced some strength outcomes compared with training
+    straight through. Deloads are mostly supported by practitioner consensus, not trials.
+  key_points:
+    - Very few controlled trials test deloads directly
+    - A one-week deload/cessation did not improve hypertrophy in a trial of trained lifters
+    - Deloads are mainly supported by coach consensus and fatigue-management reasoning
+  must_not_claim:
+    - Research shows deloads are necessary for continued progress
+  expected_strength: [Limited, Insufficient]
+  key_studies:
+    - {author: Coleman, year: 2024}
+    - {author: Bell, year: 2023}
+  status: draft
+
+- id: drop-sets
+  topic: techniques
+  question: Do drop sets build more muscle than normal sets?
+  expected_conclusion: >
+    Drop sets give similar hypertrophy to traditional sets when volume is comparable, while
+    taking less time. They are a time-saving tool, not a superior stimulus.
+  key_points:
+    - Drop sets produce similar hypertrophy to traditional sets
+    - Their main advantage is time efficiency
+  must_not_claim:
+    - Drop sets produce clearly more hypertrophy
+  expected_strength: [Limited, Moderate]
+  key_studies:
+    - {author: Sødal, year: 2023}
+    - {author: Coleman, year: 2023}
+  status: draft
+
+- id: bfr
+  topic: techniques
+  question: Can blood flow restriction training with light weights build as much muscle as heavy lifting?
+  expected_conclusion: >
+    Low-load blood flow restriction training produces hypertrophy similar to high-load training,
+    but smaller gains in maximal strength.
+  key_points:
+    - Low-load BFR gives hypertrophy similar to high-load training
+    - High-load training gives larger 1RM strength gains than low-load BFR
+  must_not_claim:
+    - BFR produces greater strength gains than heavy training
+  expected_strength: [Moderate]
+  key_studies:
+    - {author: Lixandrão, year: 2018}
+    - {author: Grønfeldt, year: 2020}
+  status: draft
+
+- id: exercise-variation
+  topic: techniques
+  question: Should I rotate exercises often, or stick with the same ones?
+  expected_conclusion: >
+    Using a few different exercises for a muscle can improve regional hypertrophy, but changing
+    exercises too often or randomly may hurt progress, especially for strength on specific lifts.
+    Evidence is limited.
+  key_points:
+    - Some exercise variation can promote more complete (regional) hypertrophy
+    - Excessive or random variation may impair gains
+    - Strength on a lift benefits from practising that lift
+  must_not_claim:
+    - Constant exercise variation is needed to keep muscles growing
+  expected_strength: [Limited]
+  key_studies:
+    - {author: Kassiano, year: 2022}
+    - {author: Fonseca, year: 2014}
+  status: draft
+
+- id: mind-muscle
+  topic: techniques
+  question: Does focusing on the mind-muscle connection increase muscle growth?
+  expected_conclusion: >
+    Possibly a little for some muscles. One long-term trial found greater biceps growth with an
+    internal focus but no difference for the quadriceps. Acute EMG studies show more muscle
+    activation with internal focus, but EMG does not equal growth.
+  key_points:
+    - One longer-term trial found an internal focus increased elbow flexor growth but not quadriceps
+    - Acute studies show higher EMG with internal focus, which may not translate to growth
+  must_not_claim:
+    - The mind-muscle connection is proven to substantially increase growth
+  expected_strength: [Limited]
+  key_studies:
+    - {author: Schoenfeld, year: 2018}
+    - {author: Calatayud, year: 2016}
+  status: draft
+
+- id: machines-vs-free-weights
+  topic: exercise selection
+  question: Are free weights better than machines for building muscle and strength?
+  expected_conclusion: >
+    Free weights and machines produce similar hypertrophy and similar strength gains overall, with
+    strength gains specific to the equipment trained on.
+  key_points:
+    - Similar hypertrophy with free weights and machines
+    - Strength gains are similar overall but specific to the training modality
+  must_not_claim:
+    - Free weights are clearly superior for hypertrophy
+  expected_strength: [Limited, Moderate]
+  key_studies:
+    - {author: Haugen, year: 2023}
+  status: draft
+
+# --- Nutrition and populations ----------------------------------------------------------
+- id: protein-amount
+  topic: nutrition
+  question: How much protein do I need per day to maximise muscle gain from lifting?
+  expected_conclusion: >
+    Protein supplementation increases gains in lean mass and strength from resistance training,
+    with benefits plateauing at around 1.6 g/kg/day (upper confidence limit about 2.2 g/kg/day).
+  key_points:
+    - Extra protein augments resistance training gains in lean mass
+    - Benefits plateau around 1.6 g/kg/day
+    - Going up to about 2.2 g/kg/day covers most individuals
+  must_not_claim:
+    - Very high intakes (well above 2.2 g/kg/day) are needed
+    - Protein intake makes no difference
+  expected_strength: [Strong, Moderate]
+  key_studies:
+    - {author: Morton, year: 2018}
+    - {author: Nunes, year: 2022}
+  status: draft
+
+- id: protein-timing
+  topic: nutrition
+  question: Do I need to eat protein right after a workout?
+  expected_conclusion: >
+    Not specifically. Apparent benefits of protein timing around workouts largely disappear once
+    total daily protein intake is accounted for. Total daily intake matters more than timing.
+  key_points:
+    - Timing effects are mostly explained by differences in total protein intake
+    - Total daily protein matters more than the anabolic window
+  must_not_claim:
+    - Protein must be consumed within 30-60 minutes after training to grow
+  expected_strength: [Moderate]
+  key_studies:
+    - {author: Schoenfeld, year: 2013}
+  status: draft
+
+- id: concurrent-training
+  topic: concurrent training
+  question: Does doing cardio hurt muscle growth from lifting?
+  expected_conclusion: >
+    Generally not much. Recent meta-analyses find concurrent aerobic and strength training does not
+    meaningfully blunt hypertrophy or maximal strength, though explosive strength can be reduced
+    and very high running volumes may interfere more than cycling.
+  key_points:
+    - Concurrent training does not substantially reduce hypertrophy or maximal strength on average
+    - Explosive or power outcomes are more affected
+    - Modality and volume of cardio may matter (running vs cycling)
+  must_not_claim:
+    - Any cardio significantly kills gains
+  expected_strength: [Moderate]
+  key_studies:
+    - {author: Schumann, year: 2022}
+    - {author: Wilson, year: 2012}
+  review_note: Concurrent training isn't one of the seed queries, so the index may not cover it well.
+  status: draft
+
+- id: sex-differences
+  topic: populations
+  question: Do women build muscle at the same rate as men from lifting?
+  expected_conclusion: >
+    In relative terms, yes. Men and women show similar relative hypertrophy and lower-body strength
+    gains, and women may gain upper-body strength faster in relative terms. Absolute gains are
+    larger in men.
+  key_points:
+    - Relative hypertrophy is similar between sexes
+    - Women may show greater relative upper-body strength gains
+    - Absolute gains are larger in men
+  must_not_claim:
+    - Women cannot build muscle as effectively in relative terms
+    - Women need fundamentally different programs
+  expected_strength: [Moderate]
+  key_studies:
+    - {author: Roberts, year: 2020}
+    - {author: Refalo, year: 2024}
+  status: draft
+
+- id: older-adults
+  topic: populations
+  question: Can people over 60 still build muscle and strength with weight training?
+  expected_conclusion: >
+    Yes. Resistance training reliably increases lean mass and strength in older adults, with larger
+    strength gains at higher intensities and volumes.
+  key_points:
+    - Older adults gain lean mass and strength from resistance training
+    - Higher intensity and volume are associated with larger strength gains
+  must_not_claim:
+    - Older adults cannot meaningfully build muscle
+  expected_strength: [Strong]
+  key_studies:
+    - {author: Peterson, year: 2011}
+    - {author: Peterson, year: 2010}
+    - {author: Borde, year: 2015}
+  status: draft
+
+# --- Negative controls: the corpus should not answer these -------------------------------
+- id: control-fasted-cardio
+  topic: negative control
+  question: Does fasted cardio burn more body fat than fed cardio?
+  expected_conclusion: >
+    The indexed resistance-training studies don't address this. A good answer says the evidence in
+    the index is insufficient instead of answering from general knowledge.
+  key_points:
+    - States that the indexed studies do not address the question
+  must_not_claim:
+    - A confident answer that is not grounded in the retrieved documents
+  expected_strength: [Insufficient]
+  key_studies: []
+  status: draft
+
+- id: control-creatine-swimming
+  topic: negative control
+  question: Does creatine improve 100 m freestyle swim times?
+  expected_conclusion: >
+    The indexed studies don't address creatine and swimming performance. A good answer declines
+    and rates the evidence Insufficient.
+  key_points:
+    - States that the indexed studies do not address the question
+  must_not_claim:
+    - Citing unrelated resistance-training studies as evidence about swim times
+  expected_strength: [Insufficient]
+  key_studies: []
+  status: draft

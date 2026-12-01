@@ -21,6 +21,7 @@ streamlit run app.py           # UI with both modes
 python ask.py "is training to failure necessary for growth?"
 python ask.py --program my_program.txt
 pytest -q tests                # offline tests, no API key needed
+python -m evals.run            # answer quality eval (28 questions), see evals/README.md
 ```
 
 ## How it works
@@ -49,6 +50,7 @@ ones on volume, frequency, progression and proximity to failure.
 | `liftrag/rag.py` | Retrieval, Claude calls, citation rendering, both modes |
 | `liftrag/prompts.py` | System prompts and the evidence strength scale |
 | `app.py` / `ask.py` | Streamlit UI / command line |
+| `evals/` | Answer quality eval: question set with answer keys, scoring, report |
 
 ## First-version guesses (worth tuning)
 
