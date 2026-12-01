@@ -1,6 +1,6 @@
-# Lifting Evidence (one-shot RAG)
+# Lifting Evidence
 
-One input, one cited answer, no chat history. Two modes over one shared corpus of
+Two modes over one shared corpus of
 open-access resistance-training papers:
 
 1. **Evidence answerer**: ask "is training to failure necessary for growth?" and get a
