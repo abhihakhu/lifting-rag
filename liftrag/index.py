@@ -57,6 +57,7 @@ def paper_chunks(p: Paper) -> list[tuple[str, str, dict]]:
         "pmcid": p.pmcid, "title": p.title[:500], "authors": p.authors[:500],
         "year": p.year or 0, "journal": p.journal[:200], "doi": p.doi,
         "design": p.design, "design_rank": p.design_rank, "url": p.url,
+        "source": p.source,
     }
     out = []
     pieces = []

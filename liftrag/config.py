@@ -4,6 +4,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 PAPERS_DIR = DATA_DIR / "papers"        # one JSON per paper (metadata + parsed sections)
+UPLOADS_DIR = DATA_DIR / "uploads"      # original PDFs people added themselves
+REFRESH_STATE = DATA_DIR / "refresh_state.json"   # last successful pull date per source
 CHROMA_DIR = DATA_DIR / "chroma"        # persistent vector store
 COLLECTION = "lifting_papers"
 
@@ -35,6 +37,25 @@ SEED_QUERIES = [
     f'{_RT} AND ("protein supplementation" OR "protein intake")',
     f'{_RT} AND ("trained individuals" OR "resistance-trained")',
 ]
+
+# --- SportRxiv preprints -----------------------------------------------------
+# SportRxiv runs on PKP Open Preprint Systems, which exposes a standard OAI-PMH feed.
+SPORTRXIV_OAI = "https://sportrxiv.org/index.php/server/oai"
+# SportRxiv covers all of sport science, so keep only preprints that look like they are
+# about resistance training. GUESS: matched on title + abstract + keywords.
+SPORTRXIV_FILTER = (
+    r"resistance[- ](training|exercise)|strength[- ]training|weight[- ]?training|"
+    r"weightlifting|powerlifting|bodybuilding|hypertroph|\b1 ?RM\b|one[- ]repetition maximum|"
+    r"repetitions? in reserve|\bRIR\b|\bRPE\b|proximity to failure|training to failure|"
+    r"muscle (growth|thickness|size|cross-sectional)|set volume|lifting"
+)
+SPORTRXIV_JOURNAL = "SportRxiv preprint (not peer reviewed)"
+
+# --- Refresh -----------------------------------------------------------------
+# Each refresh re-checks this many days before the last run, so papers that were
+# indexed late upstream are not missed. Already-saved papers are skipped anyway.
+REFRESH_OVERLAP_DAYS = 7
+REFRESH_PER_QUERY = 100   # new papers per seed query per refresh
 
 # --- Chunking / retrieval ---------------------------------------------------
 CHUNK_CHARS = 1400

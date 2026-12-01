@@ -1,7 +1,7 @@
 """Streamlit UI: `streamlit run app.py`."""
 import streamlit as st
 
-from liftrag import config, rag
+from liftrag import config, pdfs, rag
 from liftrag.index import get_collection
 
 st.set_page_config(page_title="Lifting Evidence", page_icon="🏋️", layout="centered")
@@ -17,6 +17,25 @@ if not n_chunks:
     st.warning("The index is empty. Run `python ingest.py` first.")
 else:
     st.caption(f"{n_chunks:,} passages indexed · model `{config.MODEL}`")
+
+with st.sidebar:
+    st.subheader("Add your own papers")
+    st.caption("PDFs you add are parsed, auto-classified by study design and searched like any other paper. "
+               "Scanned PDFs without a text layer can't be read.")
+    uploads = st.file_uploader("PDF files", type="pdf", accept_multiple_files=True)
+    if uploads and st.button("Add to index"):
+        for f in uploads:
+            try:
+                p = pdfs.add_pdf(f.getvalue(), filename=f.name)
+                st.success(f"Added: {p.title[:80]} ({p.design}, {p.short_cite})")
+            except Exception as e:  # noqa: BLE001
+                st.error(f"{f.name}: {e}")
+    st.caption("To keep the index current, run `python refresh.py` (see README for scheduling).")
+
+
+def title_link(m: dict) -> str:
+    return f"[{m['title']}]({m['url']})" if m.get("url") else m["title"]
+
 
 STRENGTH_COLOR = {"Strong": "green", "Moderate": "blue", "Limited": "orange", "Insufficient": "red"}
 
@@ -34,7 +53,7 @@ def show(answer: rag.Answer):
     st.subheader("Sources")
     for s in cited:
         m = s.meta
-        st.markdown(f"**[{s.n}]** {rag.short_cite(m)}. [{m['title']}]({m['url']}). *{m['journal']}*. "
+        st.markdown(f"**[{s.n}]** {rag.short_cite(m)}. {title_link(m)}. *{m['journal']}*. "
                     f"Design: {m['design']}")
         with st.expander("Retrieved passages"):
             for p in s.passages:
@@ -42,7 +61,7 @@ def show(answer: rag.Answer):
     if others:
         with st.expander(f"{len(others)} retrieved but not cited"):
             for s in others:
-                st.markdown(f"[{s.n}] {rag.short_cite(s.meta)}. [{s.meta['title']}]({s.meta['url']})")
+                st.markdown(f"[{s.n}] {rag.short_cite(s.meta)}. {title_link(s.meta)}")
 
 
 ask_tab, critic_tab = st.tabs(["Ask the evidence", "Critique my program"])

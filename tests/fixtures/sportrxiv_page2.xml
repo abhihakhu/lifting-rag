@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/">
+  <ListRecords>
+    <record>
+      <header status="deleted">
+        <identifier>oai:ojs.sportrxiv.org:article/400</identifier>
+        <datestamp>2026-11-22T00:00:00Z</datestamp>
+      </header>
+    </record>
+    <record>
+      <header>
+        <identifier>oai:ojs.sportrxiv.org:article/514</identifier>
+        <datestamp>2026-11-23T00:00:00Z</datestamp>
+      </header>
+      <metadata>
+        <oai_dc:dc xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+          <dc:title>Weekly set volume and strength gains in trained lifters: a randomized trial</dc:title>
+          <dc:creator>Lee, Kim</dc:creator>
+          <dc:description>Trained participants were randomly assigned to 10 or 20 weekly sets.</dc:description>
+          <dc:date>2026-11-23</dc:date>
+          <dc:identifier>https://sportrxiv.org/index.php/server/preprint/view/514</dc:identifier>
+        </oai_dc:dc>
+      </metadata>
+    </record>
+    <resumptionToken completeListSize="4" cursor="2"/>
+  </ListRecords>
+</OAI-PMH>
