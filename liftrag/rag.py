@@ -7,12 +7,9 @@ from dataclasses import dataclass, field
 import anthropic
 from pydantic import BaseModel, Field
 
-from . import config, prompts
+from . import config, prompts, search
 from .index import get_collection
-
-# Small retrieval bonus by study design (rank from corpus.classify_design). GUESS: enough
-# to break near-ties in favour of meta-analyses and RCTs without burying relevant trials.
-DESIGN_BONUS = {1: 0.06, 2: 0.05, 3: 0.04, 4: 0.02}
+from .program_input import StructuredProgram
 
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
@@ -44,24 +41,18 @@ class Answer:
 
 
 # --- Retrieval ---------------------------------------------------------------
-def retrieve(queries: list[str], top_k: int = config.TOP_K, collection=None) -> list[Hit]:
+def retrieve(queries: list[str], top_k: int = config.TOP_K, collection=None, reranker="default") -> list[Hit]:
+    """Hybrid keyword + vector search, reranked and weighted by study design
+    (see search.py), capped at MAX_CHUNKS_PER_PAPER chunks per paper."""
     col = collection or get_collection()
-    best: dict[str, Hit] = {}
-    res = col.query(query_texts=queries, n_results=config.CANDIDATES,
-                    include=["documents", "metadatas", "distances"])
-    for ids, docs, metas, dists in zip(res["ids"], res["documents"], res["metadatas"], res["distances"]):
-        for i, d, m, dist in zip(ids, docs, metas, dists):
-            score = (1 - dist) + DESIGN_BONUS.get(m.get("design_rank", 9), 0)
-            if i not in best or score > best[i].score:
-                best[i] = Hit(i, d, m, score)
     per_paper: dict[str, int] = {}
     out = []
-    for h in sorted(best.values(), key=lambda h: h.score, reverse=True):
-        p = h.meta["pmcid"]
+    for s in search.hybrid_search(queries, col, reranker=reranker):
+        p = s.meta["pmcid"]
         if per_paper.get(p, 0) >= config.MAX_CHUNKS_PER_PAPER:
             continue
         per_paper[p] = per_paper.get(p, 0) + 1
-        out.append(h)
+        out.append(Hit(s.id, s.text, s.meta, s.score))
         if len(out) >= top_k:
             break
     return out
@@ -84,8 +75,9 @@ def short_cite(meta: dict) -> str:
     return f"{first}{' et al.' if ',' in a else ''} ({meta.get('year') or 'n.d.'})"
 
 
-def document_blocks(sources: list[Source]) -> list[dict]:
-    """One citable document per paper, so every citation maps back to a paper."""
+def document_blocks(sources: list[Source], citations: bool = True) -> list[dict]:
+    """One citable document per paper, so every citation maps back to a paper.
+    Pass citations=False for structured-output calls (the two features can't be combined)."""
     blocks = []
     for s in sources:
         m = s.meta
@@ -93,10 +85,11 @@ def document_blocks(sources: list[Source]) -> list[dict]:
             "type": "document",
             "source": {"type": "text", "media_type": "text/plain", "data": "\n\n---\n\n".join(s.passages)},
             "title": f"[{s.n}] {short_cite(m)}: {m.get('title', '')}",
-            "context": (f"Study design (auto-classified from title/abstract, may be wrong): {m.get('design')}. "
+            "context": (f"Study design: {m.get('design')} "
+                        f"(source: {m.get('design_basis') or 'keyword guess'}; keyword guesses may be wrong). "
                         f"Journal: {m.get('journal')}. Year: {m.get('year')}. "
                         "These are excerpts, not the full paper."),
-            "citations": {"enabled": True},
+            "citations": {"enabled": citations},
         })
     return blocks
 
@@ -216,14 +209,24 @@ def summarize_program(program: str) -> ProgramSummary:
     return resp.parsed_output
 
 
-def critique_program(program: str, collection=None) -> Answer:
-    summary = summarize_program(program)
+def critique_program(program: str | StructuredProgram, collection=None) -> Answer:
+    """Review a program given as free text or as a StructuredProgram (form / spreadsheet)."""
+    structured = program if isinstance(program, StructuredProgram) else None
+    text = structured.to_text() if structured else program
+    summary = summarize_program(text)
+    if structured:
+        summary.days_per_week = float(len(structured.days))
+        if structured.fully_tagged:
+            # Counted in code from the lifter's own muscle tags, so no guessing about compounds.
+            summary.muscles = [MuscleDose(**d) for d in structured.muscle_doses()]
+            summary.unclear_points = ["Weekly sets per muscle counted from the lifter's Muscles tags."] + [
+                u for u in summary.unclear_points if "set" not in u.lower()]
     queries = BASELINE_CRITIC_QUERIES + summary.search_queries[:6]
     hits = retrieve(queries, top_k=config.TOP_K + 6, collection=collection)
     sources = group_sources(hits)
     if not sources:
         return Answer("The index is empty. Run `python ingest.py` first.", [], extracted=summary.model_dump())
-    content = document_blocks(sources) + [{"type": "text", "text": prompts.critic_prompt(program, summary.model_dump_json(indent=1))}]
+    content = document_blocks(sources) + [{"type": "text", "text": prompts.critic_prompt(text, summary.model_dump_json(indent=1))}]
     msg = _generate(prompts.CRITIC_SYSTEM, content)
     md = render_with_citations(msg, sources)
     return Answer(md, sources, parse_strength(md), extracted=summary.model_dump(), model=msg.model, usage=_usage(msg))

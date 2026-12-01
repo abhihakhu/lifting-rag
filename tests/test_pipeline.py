@@ -61,9 +61,9 @@ def collection(tmp_path_factory):
 
 
 def test_retrieval_ranks_relevant_paper_first(collection):
-    hits = rag.retrieve(["is training to failure necessary for growth?"], top_k=3, collection=collection)
+    hits = rag.retrieve(["is training to failure necessary for growth?"], top_k=3, collection=collection, reranker=None)
     assert hits[0].meta["pmcid"] == "PMC1"
-    hits = rag.retrieve(["how many sets per week for hypertrophy"], top_k=3, collection=collection)
+    hits = rag.retrieve(["how many sets per week for hypertrophy"], top_k=3, collection=collection, reranker=None)
     assert hits[0].meta["pmcid"] == "PMC2"
 
 
@@ -89,3 +89,16 @@ def test_document_blocks_shape():
     b = rag.document_blocks([s])[0]
     assert b["type"] == "document" and b["citations"] == {"enabled": True}
     assert b["title"].startswith("[1] Smith J et al. (2021): T")
+
+
+def test_snapshot_round_trip(tmp_path):
+    from liftrag import snapshot
+    p = corpus.Paper(pmcid="PMC1", title="T", authors="A, B", year=2020, journal="J", doi="",
+                     pub_types=["Journal Article"], abstract="Abstract text.",
+                     sections=[{"title": "Methods", "text": "Some methods."}])
+    path = tmp_path / "s.jsonl.gz"
+    assert snapshot.export([p], path) == 1
+    first = path.read_bytes()
+    snapshot.export([p], path)
+    assert path.read_bytes() == first  # deterministic, so git only sees real changes
+    assert snapshot.load(path) == [p]

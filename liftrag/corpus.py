@@ -32,7 +32,8 @@ class Paper:
     pub_types: list[str]
     abstract: str
     design: str = "Unclassified"          # filled by classify_design
-    design_rank: int = 5
+    design_rank: int = 7
+    design_basis: str = ""                # where the design label came from
     sections: list[dict] = field(default_factory=list)   # [{"title": str, "text": str}]
     source: str = "Europe PMC"            # "Europe PMC" | "SportRxiv" | "Uploaded PDF"
     link: str = ""                        # landing page when it is not a PMC article
@@ -53,28 +54,119 @@ class Paper:
 
 
 # --- Study design ------------------------------------------------------------
-# Rank 1 = strongest design for causal questions. Heuristic on title, abstract and
-# publication-type tags; it is a guess, shown to the user as such.
+# Rank 1 = strongest design for causal questions. Rank 7 = unknown.
+DESIGN_LABELS = {
+    1: "Meta-analysis",
+    2: "Systematic review",
+    3: "Randomized controlled trial",
+    4: "Controlled / within-subject trial",
+    5: "Observational study",
+    6: "Narrative review / position stand",
+    7: "Unclassified",
+}
+
+# PubMed publication types (as Europe PMC returns them in pubTypeList), plus the JATS
+# article-type values Europe PMC uses for PMC-only records. Lower-cased keys.
+PUBTYPE_RANKS = {
+    "meta-analysis": 1,
+    "network meta-analysis": 1,
+    "systematic review": 2,
+    "systematic-review": 2,
+    "randomized controlled trial": 3,
+    "randomized controlled trial, veterinary": 3,
+    "equivalence trial": 3,
+    "pragmatic clinical trial": 3,
+    "adaptive clinical trial": 3,
+    "controlled clinical trial": 4,
+    "clinical trial": 4,
+    "clinical trial, phase i": 4,
+    "clinical trial, phase ii": 4,
+    "clinical trial, phase iii": 4,
+    "clinical trial, phase iv": 4,
+    "observational study": 5,
+    "twin study": 5,
+    "review": 6,
+    "review-article": 6,
+    "scoping review": 6,
+    "practice guideline": 6,
+    "guideline": 6,
+    "consensus development conference": 6,
+    "editorial": 6,
+    "comment": 6,
+    "letter": 6,
+}
+# Tags that only say "some kind of review" or "some kind of trial". PubMed indexing lags
+# (new papers carry no design tags for months, and "Systematic Review" only exists since
+# 2019), so for these we let the title upgrade the design.
+GENERIC_TAG_RANKS = {4, 6}
+
+# Keyword fallback on title and abstract, used when the tags say nothing specific.
 DESIGN_RULES = [
-    (1, "Meta-analysis", r"meta-?analy|meta-regression"),
-    (2, "Systematic review", r"systematic review|umbrella review|scoping review"),
-    (3, "Randomized controlled trial", r"randomi[sz]ed|random allocation|randomly (assigned|allocated)"),
-    (4, "Controlled / within-subject trial", r"within-subject|crossover|cross-over|unilateral|contralateral|controlled trial"),
-    (5, "Observational study", r"cross-sectional|cohort|observational|case-control|retrospective"),
-    (6, "Narrative review / position stand", r"\breview\b|position stand|consensus|commentary|perspective"),
+    (1, r"meta-?analy|meta-regression"),
+    (2, r"systematic review|umbrella review"),
+    (3, r"randomi[sz]ed|random allocation|randomly (assigned|allocated)"),
+    (4, r"within-subject|crossover|cross-over|unilateral|contralateral|controlled trial"),
+    (5, r"cross-sectional|cohort|observational|case-control|retrospective"),
+    (6, r"\breview\b|position stand|consensus|commentary|perspective"),
 ]
 
 
-def classify_design(title: str, abstract: str, pub_types: list[str]) -> tuple[str, int]:
-    text = " ".join([title, " ".join(pub_types), abstract[:1500]]).lower()
-    # Title is the most reliable signal; check it alone first.
-    for rank, label, pat in DESIGN_RULES:
-        if re.search(pat, title.lower()) or any(re.search(pat, p.lower()) for p in pub_types):
-            return label, rank
-    for rank, label, pat in DESIGN_RULES:
+def _keyword_rank(text: str, allowed: set[int] | None = None) -> int | None:
+    text = text.lower()
+    for rank, pat in DESIGN_RULES:
+        if allowed is not None and rank not in allowed:
+            continue
         if re.search(pat, text):
-            return label, rank
-    return "Unclassified", 7
+            return rank
+    return None
+
+
+def _tag_rank(pub_types: list[str]) -> int | None:
+    ranks = [PUBTYPE_RANKS[t.strip().lower()] for t in pub_types if t.strip().lower() in PUBTYPE_RANKS]
+    return min(ranks) if ranks else None
+
+
+def classify_design_detailed(title: str, abstract: str, pub_types: list[str]) -> tuple[str, int, str]:
+    """(label, rank, basis). basis says where the label came from, so the answer can say
+    how much to trust it: 'PubMed publication type', 'PubMed type + title' or 'keyword guess'."""
+    tag = _tag_rank(pub_types)
+    if tag is not None and tag not in GENERIC_TAG_RANKS:
+        # A specific design tag wins over keywords, except that a title naming a stronger
+        # design of the same family (an SR whose title says meta-analysis) upgrades it.
+        kw = _keyword_rank(title, allowed={1}) if tag == 2 else None
+        if kw is not None:
+            return DESIGN_LABELS[kw], kw, "PubMed type + title"
+        return DESIGN_LABELS[tag], tag, "PubMed publication type"
+    if tag == 6:
+        # "Review": only a title that says meta-analysis / systematic review can upgrade it.
+        kw = _keyword_rank(title, allowed={1, 2})
+        if kw is not None:
+            return DESIGN_LABELS[kw], kw, "PubMed type + title"
+        return DESIGN_LABELS[6], 6, "PubMed publication type"
+    if tag == 4:
+        # "Clinical Trial": the text may say it was randomized, nothing stronger.
+        kw = _keyword_rank(f"{title} {abstract[:1500]}", allowed={3})
+        if kw is not None:
+            return DESIGN_LABELS[kw], kw, "PubMed type + title"
+        return DESIGN_LABELS[4], 4, "PubMed publication type"
+    # No useful tags: keyword guess, title first since it is the most reliable signal.
+    kw = _keyword_rank(title)
+    if kw is None:
+        kw = _keyword_rank(abstract[:1500])
+    if kw is None:
+        return DESIGN_LABELS[7], 7, "unknown"
+    return DESIGN_LABELS[kw], kw, "keyword guess"
+
+
+def classify_design(title: str, abstract: str, pub_types: list[str]) -> tuple[str, int]:
+    label, rank, _ = classify_design_detailed(title, abstract, pub_types)
+    return label, rank
+
+
+def reclassify(paper: "Paper") -> "Paper":
+    paper.design, paper.design_rank, paper.design_basis = classify_design_detailed(
+        paper.title, paper.abstract, paper.pub_types)
+    return paper
 
 
 # --- Europe PMC --------------------------------------------------------------
@@ -137,8 +229,7 @@ def record_to_paper(rec: dict) -> Paper:
         pub_types=pub_types,
         abstract=abstract,
     )
-    paper.design, paper.design_rank = classify_design(title, abstract, pub_types)
-    return paper
+    return reclassify(paper)
 
 
 def fetch_fulltext(pmcid: str) -> bytes | None:
@@ -222,9 +313,11 @@ def save(paper: Paper) -> None:
 
 
 def load_all() -> list[Paper]:
+    """Load saved papers. Study design is recomputed so `ingest.py --reindex` picks up
+    classifier changes without re-downloading."""
     papers = []
     for f in sorted(config.PAPERS_DIR.glob("*.json")):
         data = json.loads(f.read_text())
         known = {k: v for k, v in data.items() if k in Paper.__dataclass_fields__}
-        papers.append(Paper(**known))
+        papers.append(reclassify(Paper(**known)))
     return papers

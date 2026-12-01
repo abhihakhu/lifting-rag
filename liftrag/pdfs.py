@@ -14,7 +14,7 @@ from collections import Counter
 from pypdf import PdfReader
 
 from . import config
-from .corpus import Paper, classify_design
+from .corpus import Paper, classify_design_detailed
 
 _HEADINGS = (
     r"abstract|summary|introduction|background|methods?|materials and methods|methodology|"
@@ -139,7 +139,7 @@ def pdf_to_paper(data: bytes, *, paper_id: str | None = None, title: str = "", a
         link=link,
     )
     lead = abstract or " ".join(s["text"] for s in sections[:2])
-    paper.design, paper.design_rank = classify_design(paper.title, lead, [])
+    paper.design, paper.design_rank, paper.design_basis = classify_design_detailed(paper.title, lead, [])
     return paper
 
 

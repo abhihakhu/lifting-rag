@@ -136,7 +136,7 @@ def record_to_paper(r: Record) -> corpus.Paper:
         source="SportRxiv",
         link=r.landing_url or (f"https://doi.org/{r.doi}" if r.doi else ""),
     )
-    paper.design, paper.design_rank = corpus.classify_design(r.title, r.description, [])
+    corpus.reclassify(paper)
     return paper
 
 
