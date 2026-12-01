@@ -61,9 +61,9 @@ def collection(tmp_path_factory):
 
 
 def test_retrieval_ranks_relevant_paper_first(collection):
-    hits = rag.retrieve(["is training to failure necessary for growth?"], top_k=3, collection=collection)
+    hits = rag.retrieve(["is training to failure necessary for growth?"], top_k=3, collection=collection, reranker=None)
     assert hits[0].meta["pmcid"] == "PMC1"
-    hits = rag.retrieve(["how many sets per week for hypertrophy"], top_k=3, collection=collection)
+    hits = rag.retrieve(["how many sets per week for hypertrophy"], top_k=3, collection=collection, reranker=None)
     assert hits[0].meta["pmcid"] == "PMC2"
 
 

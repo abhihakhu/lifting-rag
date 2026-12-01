@@ -64,10 +64,12 @@ Locally, with no secrets file, neither guard applies.
 ```
 Europe PMC search (open access, full text, 2005+)
   -> JATS XML parsed into sections (references, funding etc. dropped; table captions kept)
-  -> study design auto-classified (meta-analysis > systematic review > RCT > ...)
+  -> study design from PubMed publication types, keywords only as fallback
+     (meta-analysis > systematic review > RCT > ...)
   -> ~1,400-char chunks, prefixed with paper title + section, embedded into local Chroma
 question / program
-  -> retrieve 60 candidates per query, small boost for stronger designs, max 2 chunks per paper
+  -> hybrid search: BM25 keywords (with RIR/1RM/ROM-style synonyms) + vectors, fused (RRF)
+  -> local cross-encoder reranks the top 40, stronger designs weighted up, max 2 chunks per paper
   -> each paper becomes one citable document (Claude citations API)
   -> Claude answers only from those documents; [n] markers map to the source list
 ```
@@ -82,7 +84,8 @@ ones on volume, frequency, progression and proximity to failure.
 | `liftrag/config.py` | Model, seed queries, chunk and retrieval sizes |
 | `liftrag/corpus.py` | Europe PMC search, full-text download, JATS parsing, design classifier |
 | `liftrag/index.py` | Chunking and the Chroma collection |
-| `liftrag/rag.py` | Retrieval, Claude calls, citation rendering, both modes |
+| `liftrag/search.py` | Hybrid keyword + vector search, reranker, design weighting |
+| `liftrag/rag.py` | Retrieval entry point, Claude calls, citation rendering, both modes |
 | `liftrag/program_input.py` | Structured programs: table parsing, header aliases, weekly sets per muscle from tags |
 | `liftrag/disagreement.py` | Disagreement view: sides, sample sizes, quote verification |
 | `liftrag/prompts.py` | System prompts and the evidence strength scale |
@@ -117,10 +120,17 @@ flagged in the UI if it isn't found. Sample sizes come only from the excerpts an
   preprints are not in yet.
 - **Embeddings**: Chroma's built-in all-MiniLM-L6-v2. Free and local, but a general
   model; a stronger embedder would probably retrieve better on scientific text.
-- **Design classifier**: keyword rules on title, abstract and publication type. The label
-  is shown to Claude as "may be wrong", and Claude is told to trust the excerpt.
-- **Design boost**: +0.06 for meta-analyses down to +0.02 for within-subject trials on
-  cosine similarity, to break near-ties in favour of stronger evidence.
+- **Design classifier**: PubMed publication types (Meta-Analysis, Systematic Review,
+  Randomized Controlled Trial, ...) from Europe PMC decide the label. A generic tag
+  ("Review", "Clinical Trial") can be upgraded by the title, since PubMed indexing lags.
+  Keyword rules are used only when there are no useful tags. Claude is told which source
+  the label came from. `ingest.py --reindex` re-applies the classifier to saved papers.
+- **Design weight**: reranked relevance (0 to 1) times 1.20 for meta-analyses, 1.15
+  systematic reviews, 1.12 RCTs, 1.05 other controlled trials (`search.py`). An
+  irrelevant meta-analysis gains almost nothing.
+- **Reranker**: `cross-encoder/ms-marco-MiniLM-L6-v2` run locally with onnxruntime,
+  downloaded once (~90 MB) to `~/.cache/liftrag`. Set `LIFTRAG_RERANKER=none` to skip it;
+  if it can't load, retrieval falls back to the fused ranking.
 - **Evidence scale**: defined in `prompts.py`, loosely GRADE-like. Claude assigns it.
 - **Model**: `claude-opus-5-5` at effort `high`, with server-side refusal fallback on.
-- **No reranker or query rewriting** in the answerer yet; the question is embedded as is.
+- **No query rewriting** in the answerer yet; the question is searched as is.
