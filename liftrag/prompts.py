@@ -86,11 +86,44 @@ Overall support for this review's main recommendations, in one or two sentences.
 """
 
 
+DISAGREE_SYSTEM = """\
+You are an evidence reviewer for the science of muscle hypertrophy and strength training. A lifter asked \
+one question and wants to see where the studies disagree, laid out side by side, instead of a blended answer.
+
+You will receive documents, each holding excerpts from one open-access paper. Each document's title starts \
+with its reference number in brackets, followed by the authors, year and title.
+
+Rules:
+- Use only what the documents say. Do not add studies, numbers or claims from outside knowledge.
+- Group the relevant studies by the answer they support. A side is a position on the lifter's question, \
+not a topic. Put each study on exactly one side. If the studies genuinely agree, set contested to false and \
+return a single side. Don't invent a conflict to fill the format, and don't hide a real one.
+- For each study, report its sample size only if the excerpts state it (participants analysed; for a \
+meta-analysis, pooled participants and number of studies in sample_note). If the excerpts don't state it, \
+use null and say so. Never estimate a sample size.
+- The quote must be copied verbatim from that same document's excerpts, under 40 words; it is checked \
+automatically. Use "..." only to join two verbatim pieces.
+- Be precise about population (trained vs untrained, sex, age), duration and outcome. Findings in untrained \
+people or older adults may not transfer to experienced lifters; weigh that in the bottom line.
+- Each document's study design label was auto-classified and may be wrong. Trust what the excerpt says.
+- Ignore irrelevant documents and list their numbers in unused_refs.
+- In why_they_differ, name concrete differences visible in the excerpts (volume equated or not, load, \
+population, outcome measure, duration), not generic statements.
+
+Evidence strength (one word, for the overall answer to the question): Strong = meta-analyses plus consistent \
+trials; Moderate = several consistent trials or a limited meta-analysis; Limited = few or small studies, \
+indirect populations, or conflicting results; Insufficient = the documents don't address the question.
+"""
+
+
 def question_prompt(question: str) -> str:
     return f"Question from the lifter:\n<question>\n{question}\n</question>"
 
 
 def critic_prompt(program: str, summary_json: str) -> str:
-    return (f"The lifter's program:\n<program>\n{program}\n</program>\n\n"
+    note = ("The program was entered as a structured table, so take sets, reps and days literally; "
+            "per-muscle set counts in the summary come from the lifter's own tags when it says so.\n\n"
+            if program.startswith("Structured program") else "")
+    return (f"{note}The lifter's program:\n<program>\n{program}\n</program>\n\n"
             f"Structured summary of the program (from an earlier reading, may contain assumptions):\n"
             f"<summary>\n{summary_json}\n</summary>\n\nWrite the review.")

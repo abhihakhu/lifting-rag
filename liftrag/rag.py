@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 from . import config, prompts
 from .index import get_collection
+from .program_input import StructuredProgram
 
 # Small retrieval bonus by study design (rank from corpus.classify_design). GUESS: enough
 # to break near-ties in favour of meta-analyses and RCTs without burying relevant trials.
@@ -84,8 +85,9 @@ def short_cite(meta: dict) -> str:
     return f"{first}{' et al.' if ',' in a else ''} ({meta.get('year') or 'n.d.'})"
 
 
-def document_blocks(sources: list[Source]) -> list[dict]:
-    """One citable document per paper, so every citation maps back to a paper."""
+def document_blocks(sources: list[Source], citations: bool = True) -> list[dict]:
+    """One citable document per paper, so every citation maps back to a paper.
+    Pass citations=False for structured-output calls (the two features can't be combined)."""
     blocks = []
     for s in sources:
         m = s.meta
@@ -96,7 +98,7 @@ def document_blocks(sources: list[Source]) -> list[dict]:
             "context": (f"Study design (auto-classified from title/abstract, may be wrong): {m.get('design')}. "
                         f"Journal: {m.get('journal')}. Year: {m.get('year')}. "
                         "These are excerpts, not the full paper."),
-            "citations": {"enabled": True},
+            "citations": {"enabled": citations},
         })
     return blocks
 
@@ -216,14 +218,24 @@ def summarize_program(program: str) -> ProgramSummary:
     return resp.parsed_output
 
 
-def critique_program(program: str, collection=None) -> Answer:
-    summary = summarize_program(program)
+def critique_program(program: str | StructuredProgram, collection=None) -> Answer:
+    """Review a program given as free text or as a StructuredProgram (form / spreadsheet)."""
+    structured = program if isinstance(program, StructuredProgram) else None
+    text = structured.to_text() if structured else program
+    summary = summarize_program(text)
+    if structured:
+        summary.days_per_week = float(len(structured.days))
+        if structured.fully_tagged:
+            # Counted in code from the lifter's own muscle tags, so no guessing about compounds.
+            summary.muscles = [MuscleDose(**d) for d in structured.muscle_doses()]
+            summary.unclear_points = ["Weekly sets per muscle counted from the lifter's Muscles tags."] + [
+                u for u in summary.unclear_points if "set" not in u.lower()]
     queries = BASELINE_CRITIC_QUERIES + summary.search_queries[:6]
     hits = retrieve(queries, top_k=config.TOP_K + 6, collection=collection)
     sources = group_sources(hits)
     if not sources:
         return Answer("The index is empty. Run `python ingest.py` first.", [], extracted=summary.model_dump())
-    content = document_blocks(sources) + [{"type": "text", "text": prompts.critic_prompt(program, summary.model_dump_json(indent=1))}]
+    content = document_blocks(sources) + [{"type": "text", "text": prompts.critic_prompt(text, summary.model_dump_json(indent=1))}]
     msg = _generate(prompts.CRITIC_SYSTEM, content)
     md = render_with_citations(msg, sources)
     return Answer(md, sources, parse_strength(md), extracted=summary.model_dump(), model=msg.model, usage=_usage(msg))
