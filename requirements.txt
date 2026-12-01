@@ -5,3 +5,4 @@ lxml>=5
 requests>=2.31
 pydantic>=2
 pytest>=8
+pyyaml>=6
