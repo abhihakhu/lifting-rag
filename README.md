@@ -6,8 +6,12 @@ open-access resistance-training papers:
 1. **Evidence answerer**: ask "is training to failure necessary for growth?" and get a
    synthesis where every claim is cited to a study, plus an evidence strength rating
    (Strong / Moderate / Limited / Insufficient).
-2. **Program critic**: paste a program and get a review of volume, frequency and
-   progression, grounded in the same studies, with a per-section evidence rating.
+2. **Program critic**: paste a program, fill in a table, or upload a CSV/Excel sheet and
+   get a review of volume, frequency and progression, grounded in the same studies, with a
+   per-section evidence rating.
+3. **Show the disagreement**: a toggle on the answerer. When studies conflict, each side is
+   shown in its own column with its studies, sample sizes, populations and outcomes, plus
+   why the results differ, instead of one blended answer.
 
 ## Setup
 
@@ -20,6 +24,8 @@ python ingest.py --max 150     # quick first index (~10 min); plain `python inge
 streamlit run app.py           # UI with both modes
 python ask.py "is training to failure necessary for growth?"
 python ask.py --program my_program.txt
+python ask.py --program examples/program_template.csv   # structured: .csv, .tsv or .xlsx
+python ask.py --disagree "does training to failure build more muscle?"
 pytest -q tests                # offline tests, no API key needed
 ```
 
@@ -77,10 +83,32 @@ ones on volume, frequency, progression and proximity to failure.
 | `liftrag/corpus.py` | Europe PMC search, full-text download, JATS parsing, design classifier |
 | `liftrag/index.py` | Chunking and the Chroma collection |
 | `liftrag/rag.py` | Retrieval, Claude calls, citation rendering, both modes |
+| `liftrag/program_input.py` | Structured programs: table parsing, header aliases, weekly sets per muscle from tags |
+| `liftrag/disagreement.py` | Disagreement view: sides, sample sizes, quote verification |
 | `liftrag/prompts.py` | System prompts and the evidence strength scale |
 | `liftrag/snapshot.py` | Export papers to `snapshot/papers.jsonl.gz` and rebuild the index from it |
 | `liftrag/deploy.py` | Streamlit secrets, first-boot index build, password and daily cap |
 | `app.py` / `ask.py` | Streamlit UI / command line |
+
+## Structured programs
+
+Columns (see `examples/program_template.csv`): Day, Exercise, Sets, Reps, Effort, Rest,
+Muscles, Notes. Common header spellings ("Session", "Movement", "RPE", "Rep range") are
+recognised, unknown columns are folded into Notes, a blank Day continues the session above,
+and CSVs separated by commas, semicolons or tabs all work. The table is one training week.
+
+If every row has a Muscles tag (`chest, triceps:0.5`), weekly sets and sessions per muscle
+are counted in code and replace the model's estimate, so compound lifts are counted the
+way you intend. A muscle counts as trained on a day only at a weight of 0.5 or more.
+
+## Disagreement view
+
+Retrieval runs the question plus two phrasings that pull in both null and positive results.
+Claude returns a structured report (sides, and per study: design, n, population, duration,
+outcome, finding, and a verbatim quote). The citations API can't be combined with
+structured output, so every quote is checked against that paper's retrieved passages and
+flagged in the UI if it isn't found. Sample sizes come only from the excerpts and show as
+"not stated" otherwise. Studies naming a document that wasn't retrieved are dropped.
 
 ## First-version guesses (worth tuning)
 
