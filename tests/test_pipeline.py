@@ -89,3 +89,16 @@ def test_document_blocks_shape():
     b = rag.document_blocks([s])[0]
     assert b["type"] == "document" and b["citations"] == {"enabled": True}
     assert b["title"].startswith("[1] Smith J et al. (2021): T")
+
+
+def test_snapshot_round_trip(tmp_path):
+    from liftrag import snapshot
+    p = corpus.Paper(pmcid="PMC1", title="T", authors="A, B", year=2020, journal="J", doi="",
+                     pub_types=["Journal Article"], abstract="Abstract text.",
+                     sections=[{"title": "Methods", "text": "Some methods."}])
+    path = tmp_path / "s.jsonl.gz"
+    assert snapshot.export([p], path) == 1
+    first = path.read_bytes()
+    snapshot.export([p], path)
+    assert path.read_bytes() == first  # deterministic, so git only sees real changes
+    assert snapshot.load(path) == [p]
