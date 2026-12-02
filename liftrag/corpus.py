@@ -21,6 +21,8 @@ SKIP_SECTION_TITLES = re.compile(
 
 @dataclass
 class Paper:
+    # `pmcid` is the paper's id across the app. Europe PMC papers use their PMCID;
+    # SportRxiv preprints use "SRXIV-<n>" and uploaded PDFs "PDF-<hash>".
     pmcid: str
     title: str
     authors: str
@@ -33,10 +35,16 @@ class Paper:
     design_rank: int = 7
     design_basis: str = ""                # where the design label came from
     sections: list[dict] = field(default_factory=list)   # [{"title": str, "text": str}]
+    source: str = "Europe PMC"            # "Europe PMC" | "SportRxiv" | "Uploaded PDF"
+    link: str = ""                        # landing page when it is not a PMC article
 
     @property
     def url(self) -> str:
-        return f"https://pmc.ncbi.nlm.nih.gov/articles/{self.pmcid}/"
+        if self.link:
+            return self.link
+        if self.pmcid.startswith("PMC"):
+            return f"https://pmc.ncbi.nlm.nih.gov/articles/{self.pmcid}/"
+        return f"https://doi.org/{self.doi}" if self.doi else ""
 
     @property
     def short_cite(self) -> str:
@@ -178,9 +186,14 @@ def _get(url: str, params: dict | None = None, tries: int = 4) -> requests.Respo
     return r
 
 
-def search(query: str, limit: int) -> list[dict]:
-    """Return Europe PMC 'core' records for open-access, full-text papers."""
+def search(query: str, limit: int, since: str | None = None) -> list[dict]:
+    """Return Europe PMC 'core' records for open-access, full-text papers.
+
+    `since` (YYYY-MM-DD) keeps only records first indexed by Europe PMC on or after that date.
+    """
     q = f"({query}) AND OPEN_ACCESS:y AND HAS_FT:y AND PUB_YEAR:[{config.MIN_YEAR} TO 3000] AND SRC:PMC"
+    if since:
+        q += f" AND FIRST_IDATE:[{since} TO 3000-12-31]"
     out, cursor = [], "*"
     while len(out) < limit:
         r = _get(
@@ -290,9 +303,13 @@ def parse_jats(xml: bytes) -> list[dict]:
     return sections
 
 
+def paper_path(paper_id: str):
+    return config.PAPERS_DIR / f"{paper_id}.json"
+
+
 def save(paper: Paper) -> None:
     config.PAPERS_DIR.mkdir(parents=True, exist_ok=True)
-    (config.PAPERS_DIR / f"{paper.pmcid}.json").write_text(json.dumps(asdict(paper), indent=1))
+    paper_path(paper.pmcid).write_text(json.dumps(asdict(paper), indent=1))
 
 
 def load_all() -> list[Paper]:
@@ -300,5 +317,7 @@ def load_all() -> list[Paper]:
     classifier changes without re-downloading."""
     papers = []
     for f in sorted(config.PAPERS_DIR.glob("*.json")):
-        papers.append(reclassify(Paper(**json.loads(f.read_text()))))
+        data = json.loads(f.read_text())
+        known = {k: v for k, v in data.items() if k in Paper.__dataclass_fields__}
+        papers.append(reclassify(Paper(**known)))
     return papers

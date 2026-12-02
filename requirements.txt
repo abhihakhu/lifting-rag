@@ -5,5 +5,6 @@ lxml>=5
 requests>=2.31
 pydantic>=2
 pytest>=8
+pypdf>=5
 # Newer SQLite for Chroma on Linux hosts with an old system one (see liftrag/__init__.py)
 pysqlite3-binary>=0.5.4; sys_platform == "linux" and platform_machine == "x86_64"

@@ -5,7 +5,7 @@ import streamlit as st
 
 import pandas as pd
 
-from liftrag import config, deploy, disagreement, program_input, rag
+from liftrag import config, deploy, disagreement, pdfs, program_input, rag
 
 st.set_page_config(page_title="Lifting Evidence", page_icon="🏋️", layout="centered")
 st.title("Lifting Evidence")
@@ -26,6 +26,28 @@ if not n_chunks:
 else:
     st.caption(f"{n_chunks:,} passages indexed · model `{config.MODEL}`")
 
+if not deploy.is_hosted():
+    # Local only: on the shared demo, uploads would land in everyone's index and vanish on reboot.
+    with st.sidebar:
+        st.subheader("Add your own papers")
+        st.caption("PDFs you add are parsed, auto-classified by study design and searched like any other paper. "
+                   "Scanned PDFs without a text layer can't be read.")
+        uploads = st.file_uploader("PDF files", type="pdf", accept_multiple_files=True)
+        if uploads and st.button("Add to index"):
+            for f in uploads:
+                try:
+                    p = pdfs.add_pdf(f.getvalue(), filename=f.name)
+                    st.success(f"Added: {p.title[:80]} ({p.design}, {p.short_cite})")
+                except Exception as e:  # noqa: BLE001
+                    st.error(f"{f.name}: {e}")
+        st.caption("To keep the index current, run `python refresh.py` (see README for scheduling).")
+
+
+def title_link(m: dict) -> str:
+    """Uploaded PDFs without a DOI have no URL; show their title as plain text."""
+    return f"[{m.get('title', '')}]({m['url']})" if m.get("url") else m.get("title", "")
+
+
 LIMIT_MSG = "This demo has reached its daily answer limit. Please try again tomorrow."
 
 def spend_request():
@@ -44,7 +66,7 @@ def show_sources(sources: list[rag.Source]):
     st.subheader("Sources")
     for s in cited:
         m = s.meta
-        st.markdown(f"**[{s.n}]** {rag.short_cite(m)}. [{m['title']}]({m['url']}). *{m['journal']}*. "
+        st.markdown(f"**[{s.n}]** {rag.short_cite(m)}. {title_link(m)}. *{m['journal']}*. "
                     f"Design: {m['design']}")
         with st.expander("Retrieved passages"):
             for p in s.passages:
@@ -52,7 +74,7 @@ def show_sources(sources: list[rag.Source]):
     if others:
         with st.expander(f"{len(others)} retrieved but not cited"):
             for s in others:
-                st.markdown(f"[{s.n}] {rag.short_cite(s.meta)}. [{s.meta['title']}]({s.meta['url']})")
+                st.markdown(f"[{s.n}] {rag.short_cite(s.meta)}. {title_link(s.meta)}")
 
 
 def show_strength(strength: str | None):
@@ -89,7 +111,7 @@ def show_disagreement(d: disagreement.DisagreementAnswer):
                 f = s.finding
                 with st.container(border=True):
                     m = s.source.meta
-                    st.markdown(f"**[{s.source.n}] {rag.short_cite(m)}**  \n[{m.get('title', '')}]({m.get('url', '')})")
+                    st.markdown(f"**[{s.source.n}] {rag.short_cite(m)}**  \n{title_link(m)}")
                     n = f"**n = {f.sample_size}**" if f.sample_size else "**n not stated**"
                     st.markdown(f"{n} · {f.sample_note}  \n{f.design}  \n{f.population} · {f.duration}  \n"
                                 f"*Outcome:* {f.outcome}")

@@ -103,6 +103,11 @@ def take_request() -> bool:
         return True
 
 
+def is_hosted() -> bool:
+    """True on Streamlit Cloud (the API key comes from the app's secrets)."""
+    return _hosted()
+
+
 def _hosted() -> bool:
     try:
         return "ANTHROPIC_API_KEY" in st.secrets

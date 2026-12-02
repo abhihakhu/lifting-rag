@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/">
+  <responseDate>2026-11-30T10:00:00Z</responseDate>
+  <request verb="ListRecords" metadataPrefix="oai_dc">https://sportrxiv.org/index.php/server/oai</request>
+  <ListRecords>
+    <record>
+      <header>
+        <identifier>oai:ojs.sportrxiv.org:article/512</identifier>
+        <datestamp>2026-11-20T08:12:44Z</datestamp>
+        <setSpec>server:ART</setSpec>
+      </header>
+      <metadata>
+        <oai_dc:dc xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+          <dc:title xml:lang="en-US">Proximity to failure and muscle hypertrophy: a Bayesian meta-analysis</dc:title>
+          <dc:creator>Robinson, Zac P.</dc:creator>
+          <dc:creator>Jordan Pelland</dc:creator>
+          <dc:subject xml:lang="en-US">resistance training</dc:subject>
+          <dc:subject xml:lang="en-US">repetitions in reserve</dc:subject>
+          <dc:description xml:lang="en-US">We pooled trials that manipulated proximity to failure. Hypertrophy increased as sets ended closer to failure, while strength was largely unaffected.</dc:description>
+          <dc:publisher xml:lang="en-US">SportRxiv</dc:publisher>
+          <dc:date>2026-11-19</dc:date>
+          <dc:type>info:eu-repo/semantics/preprint</dc:type>
+          <dc:format>application/pdf</dc:format>
+          <dc:identifier>https://sportrxiv.org/index.php/server/preprint/view/512</dc:identifier>
+          <dc:identifier>10.51224/SRXIV.512</dc:identifier>
+          <dc:relation>https://sportrxiv.org/index.php/server/preprint/view/512/1031</dc:relation>
+        </oai_dc:dc>
+      </metadata>
+    </record>
+    <record>
+      <header>
+        <identifier>oai:ojs.sportrxiv.org:article/513</identifier>
+        <datestamp>2026-11-21T09:00:00Z</datestamp>
+      </header>
+      <metadata>
+        <oai_dc:dc xmlns:oai_dc="http://www.openarchives.org/OAI/2.0/oai_dc/" xmlns:dc="http://purl.org/dc/elements/1.1/">
+          <dc:title>GPS-derived running loads in elite youth soccer</dc:title>
+          <dc:creator>Doe, Jane</dc:creator>
+          <dc:description>High-speed running distances across a competitive season.</dc:description>
+          <dc:date>2026-11-21</dc:date>
+          <dc:identifier>https://sportrxiv.org/index.php/server/preprint/view/513</dc:identifier>
+        </oai_dc:dc>
+      </metadata>
+    </record>
+    <resumptionToken completeListSize="4" cursor="0">tok123</resumptionToken>
+  </ListRecords>
+</OAI-PMH>
